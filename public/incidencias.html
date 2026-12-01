@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mis incidencias</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header>
+      <strong>Incidencias</strong>
+      <nav>
+        <a href="/incidencias.html">Mis incidencias</a>
+        <a id="enlace-admin" href="/admin.html" hidden>Panel admin</a>
+        <span id="nombre-usuario" data-testid="nombre-usuario"></span>
+        <button id="logout" type="button">Cerrar sesión</button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="tarjeta">
+        <h2>Nueva incidencia</h2>
+
+        <form id="form-incidencia">
+          <label>
+            Título
+            <input id="titulo" name="titulo" required />
+          </label>
+
+          <label>
+            Descripción
+            <textarea id="descripcion" name="descripcion" rows="3"></textarea>
+          </label>
+
+          <label>
+            Prioridad
+            <select id="prioridad" name="prioridad">
+              <option value="baja">Baja</option>
+              <option value="media" selected>Media</option>
+              <option value="alta">Alta</option>
+            </select>
+          </label>
+
+          <button type="submit">Registrar incidencia</button>
+
+          <p id="mensaje-incidencia" class="mensaje" role="status"></p>
+        </form>
+      </section>
+
+      <section class="tarjeta">
+        <h2>Mis incidencias</h2>
+
+        <table data-testid="tabla-incidencias">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Título</th>
+              <th>Prioridad</th>
+              <th>Estado</th>
+              <th>Fecha</th>
+            </tr>
+          </thead>
+          <tbody id="lista-incidencias"></tbody>
+        </table>
+        <p id="sin-incidencias" class="vacio" hidden>Todavía no has registrado ninguna incidencia.</p>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+    <script>
+      const form = document.getElementById('form-incidencia');
+      const mensaje = document.getElementById('mensaje-incidencia');
+
+      async function cargarIncidencias() {
+        const incidencias = await api('/api/incidencias');
+        const tbody = document.getElementById('lista-incidencias');
+        tbody.innerHTML = '';
+
+        for (const i of incidencias) {
+          const tr = document.createElement('tr');
+          tr.dataset.testid = `incidencia-${i.id}`;
+          tr.append(
+            celda(i.id),
+            celda(i.titulo),
+            celda(i.prioridad),
+            celda(i.estado),
+            celda(formatearFecha(i.fecha)),
+          );
+          tbody.append(tr);
+        }
+
+        document.getElementById('sin-incidencias').hidden = incidencias.length > 0;
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        mensaje.textContent = '';
+        mensaje.className = 'mensaje';
+
+        try {
+          await api('/api/incidencias', {
+            method: 'POST',
+            body: JSON.stringify({
+              titulo: form.titulo.value,
+              descripcion: form.descripcion.value,
+              prioridad: form.prioridad.value,
+            }),
+          });
+
+          mensaje.textContent = 'Incidencia registrada correctamente';
+          mensaje.classList.add('exito');
+          form.reset();
+          await cargarIncidencias();
+        } catch (err) {
+          mensaje.textContent = err.message;
+          mensaje.classList.add('error');
+        }
+      });
+
+      protegerPagina('user').then((usuario) => {
+        if (usuario) cargarIncidencias();
+      });
+    </script>
+  </body>
+</html>

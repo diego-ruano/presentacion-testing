@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Iniciar sesión - Incidencias</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main>
+      <section class="tarjeta login">
+        <h1>Gestor de incidencias</h1>
+
+        <form id="form-login">
+          <label>
+            Usuario
+            <input id="username" name="username" autocomplete="username" required />
+          </label>
+
+          <label>
+            Contraseña
+            <input id="password" name="password" type="password" autocomplete="current-password" required />
+          </label>
+
+          <button type="submit">Entrar</button>
+
+          <p id="error-login" class="mensaje error" role="alert"></p>
+        </form>
+
+        <p class="pista">
+          Usuarios de prueba: <code>usuario / usuario123</code>, <code>otro / otro123</code>,
+          <code>admin / admin123</code>
+        </p>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+    <script>
+      // Si ya hay sesión, no hace falta volver a entrar
+      if (getToken()) {
+        const u = getUsuario();
+        window.location.href = u && u.rol === 'admin' ? '/admin.html' : '/incidencias.html';
+      }
+
+      const form = document.getElementById('form-login');
+      const error = document.getElementById('error-login');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        error.textContent = '';
+
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: form.username.value,
+            password: form.password.value,
+          }),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          error.textContent = data.error;
+          return;
+        }
+
+        guardarSesion(data.token, data.usuario);
+        window.location.href = data.usuario.rol === 'admin' ? '/admin.html' : '/incidencias.html';
+      });
+    </script>
+  </body>
+</html>

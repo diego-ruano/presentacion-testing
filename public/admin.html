@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Panel de administración</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header>
+      <strong>Incidencias</strong>
+      <nav>
+        <a href="/incidencias.html">Mis incidencias</a>
+        <a id="enlace-admin" href="/admin.html" hidden>Panel admin</a>
+        <span id="nombre-usuario" data-testid="nombre-usuario"></span>
+        <button id="logout" type="button">Cerrar sesión</button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="tarjeta">
+        <h1>Todas las incidencias</h1>
+
+        <p id="mensaje-admin" class="mensaje" role="status"></p>
+
+        <table data-testid="tabla-admin">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Título</th>
+              <th>Autor</th>
+              <th>Prioridad</th>
+              <th>Fecha</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="lista-admin"></tbody>
+        </table>
+        <p id="sin-incidencias" class="vacio" hidden>No hay incidencias registradas.</p>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+    <script>
+      const ESTADOS = ['abierta', 'en progreso', 'cerrada'];
+      const mensaje = document.getElementById('mensaje-admin');
+
+      function selectorEstado(incidencia) {
+        const select = document.createElement('select');
+        select.setAttribute('aria-label', `Estado de la incidencia ${incidencia.id}`);
+
+        for (const estado of ESTADOS) {
+          const option = document.createElement('option');
+          option.value = estado;
+          option.textContent = estado;
+          option.selected = estado === incidencia.estado;
+          select.append(option);
+        }
+
+        select.addEventListener('change', async () => {
+          mensaje.textContent = '';
+          mensaje.className = 'mensaje';
+          try {
+            await api(`/api/incidencias/${incidencia.id}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ estado: select.value }),
+            });
+            mensaje.textContent = `Incidencia #${incidencia.id} marcada como "${select.value}"`;
+            mensaje.classList.add('exito');
+          } catch (err) {
+            mensaje.textContent = err.message;
+            mensaje.classList.add('error');
+          }
+        });
+
+        const td = document.createElement('td');
+        td.append(select);
+        return td;
+      }
+
+      async function cargarTodas() {
+        const incidencias = await api('/api/incidencias');
+        const tbody = document.getElementById('lista-admin');
+        tbody.innerHTML = '';
+
+        for (const i of incidencias) {
+          const tr = document.createElement('tr');
+          tr.dataset.testid = `incidencia-${i.id}`;
+          tr.append(
+            celda(i.id),
+            celda(i.titulo),
+            celda(i.autor),
+            celda(i.prioridad),
+            celda(formatearFecha(i.fecha)),
+            selectorEstado(i),
+          );
+          tbody.append(tr);
+        }
+
+        document.getElementById('sin-incidencias').hidden = incidencias.length > 0;
+      }
+
+      protegerPagina('admin').then((usuario) => {
+        if (usuario) cargarTodas();
+      });
+    </script>
+  </body>
+</html>
